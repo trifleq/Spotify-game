@@ -2,81 +2,98 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Spotify Heardle — Угадай трек</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Угадай трек с 0:00 — Spotify Heardle</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<div class="container">
-    <!-- Экран входа -->
-    <div id="login-screen">
-        <h1>🎵 Угадай трек с 0:00</h1>
-        <div class="hint-box">
-            <b>Перед стартом (Android и Windows):</b><br>
-            1. Открой приложение <b>Spotify</b> на этом устройстве.<br>
-            2. Включи любой трек на 1 секунду и поставь на паузу.<br>
-            3. Вернись сюда и нажми «Войти».
-        </div>
-        <button id="login-btn">Войти через Spotify</button>
-        <button id="notify-btn-login" class="secondary small-btn">🔕 Как убрать уведомления (чтобы не было спойлеров)</button>
-    </div>
-
-    <!-- Экран загрузки -->
-    <div id="loading-screen" class="hidden">
-        <h2>Загрузка...</h2>
-        <p id="loading-status">Получаем твои любимые треки</p>
-    </div>
-
-    <!-- Экран игры -->
-    <div id="game-screen" class="hidden">
-        <div class="top-bar">
-            <p class="stats-line">Счёт: <span id="score">0</span> | Треков: <span id="total-tracks">0</span></p>
-            <button id="notify-btn-game" class="icon-btn" title="Убрать уведомления">🔕</button>
-        </div>
-
-        <h1>Угадай трек</h1>
-
-        <div class="stages">
-            <div class="stage-box active" id="stage-1">1 сек</div>
-            <div class="stage-box" id="stage-2">+2 сек (3с)</div>
-            <div class="stage-box" id="stage-3">+3 сек (6с)</div>
-        </div>
-
-        <button id="play-btn">▶ Слушать с начала</button>
-        <button id="skip-btn" class="secondary">Не знаю (+2 сек)</button>
-
-        <div id="guess-area">
-            <div class="autocomplete-wrapper">
-                <input type="text" id="guess-input" placeholder="Введи трек или исполнителя..." autocomplete="off">
-                <div id="suggestions-list" class="suggestions-list hidden"></div>
+    <div class="container">
+        <!-- ЭКРАН ВХОДА -->
+        <div id="login-screen" class="card">
+            <h1>🎵 Угадай трек с 0:00</h1>
+            
+            <div class="instructions-box">
+                <p><strong>Перед стартом (Android и Windows):</strong></p>
+                <ol>
+                    <li>Открой приложение <b>Spotify</b> на этом устройстве.</li>
+                    <li>Включи любой трек на 1 секунду и поставь на паузу.</li>
+                    <li>Вернись сюда и нажми «Войти».</li>
+                </ol>
             </div>
-            <button id="submit-btn">Ответить</button>
+
+            <button id="login-btn" class="btn-primary">Войти через Spotify</button>
+
+            <!-- Переключатель режимов строго под кнопкой входа -->
+            <div class="mode-selector">
+                <button id="mode-normal" class="mode-btn active">Обычный (1с / 3с / 6с)</button>
+                <button id="mode-expert" class="mode-btn">🔥 Эксперт (0.5с / 2с / 5с)</button>
+            </div>
+
+            <button id="notify-btn-login" class="btn-secondary">🔕 Как убрать уведомления (чтобы не было спойлеров)</button>
         </div>
 
-        <div class="result-card" id="result-card">
-            <div id="result-status"></div>
-            <img id="track-cover" src="" alt="Обложка">
-            <h3 id="track-name"></h3>
-            <p id="track-artist"></p>
-            <button id="next-btn">Следующий трек ➔</button>
+        <!-- ЭКРАН ЗАГРУЗКИ -->
+        <div id="loading-screen" class="card hidden">
+            <h2>⏳ Загружаем твою медиатеку...</h2>
+            <p id="loading-status">Подключение к Spotify...</p>
+        </div>
+
+        <!-- ИГРОВОЙ ЭКРАН -->
+        <div id="game-screen" class="card hidden">
+            <div class="stats-bar">
+                <span>Счёт: <b id="score">0</b></span>
+                <span>Треков в базе: <b id="total-tracks">0</b></span>
+            </div>
+
+            <div class="stages">
+                <div id="stage-1" class="stage-box active">1 сек</div>
+                <div id="stage-2" class="stage-box">3 сек</div>
+                <div id="stage-3" class="stage-box">6 сек</div>
+            </div>
+
+            <button id="play-btn" class="btn-primary">▶ Слушать с начала</button>
+
+            <div id="guess-area">
+                <div class="autocomplete-wrapper">
+                    <input type="text" id="guess-input" placeholder="Введи название трека или исполнителя..." autocomplete="off">
+                    <div id="suggestions-list" class="suggestions-list hidden"></div>
+                </div>
+                <div class="action-buttons">
+                    <button id="submit-btn" class="btn-primary">Угадать</button>
+                    <button id="skip-btn" class="btn-secondary">Не знаю (+2 сек)</button>
+                </div>
+            </div>
+
+            <div id="result-card" style="display: none;">
+                <div id="result-status"></div>
+                <img id="track-cover" src="" alt="Обложка альбома">
+                <h3 id="track-name"></h3>
+                <p id="track-artist"></p>
+                <button id="next-btn" class="btn-primary">Следующий трек ➡</button>
+            </div>
+
+            <!-- Переключатель режимов под игрой -->
+            <div class="mode-selector">
+                <button id="mode-normal-game" class="mode-btn active">Обычный (1с / 3с / 6с)</button>
+                <button id="mode-expert-game" class="mode-btn">🔥 Эксперт (0.5с / 2с / 5с)</button>
+            </div>
+
+            <button id="notify-btn-game" class="btn-secondary">🔕 Как убрать уведомления</button>
         </div>
     </div>
-</div>
 
-<!-- Модальное окно инструкции по уведомлениям -->
-<div id="notify-modal" class="modal hidden">
-    <div class="modal-content">
-        <h3>🔕 Отключение спойлеров</h3>
-        <div id="notify-instructions" class="hint-box"></div>
-        <a id="open-spotify-app-link" href="spotify:" class="btn-link">Открыть приложение Spotify</a>
-        <button id="close-modal-btn" class="secondary">Понятно, закрыть</button>
+    <!-- МОДАЛЬНОЕ ОКНО ИНСТРУКЦИИ ПО УВЕДОМЛЕНИЯМ -->
+    <div id="notify-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Как скрыть спойлеры треков</h3>
+            <p id="notify-instructions"></p>
+            <div class="modal-actions">
+                <a href="spotify://" class="btn-primary" style="display: inline-block; text-decoration: none; text-align: center;">Открыть Spotify</a>
+                <button id="close-modal-btn" class="btn-secondary">Закрыть</button>
+            </div>
+        </div>
     </div>
-</div>
-<div class="mode-selector" style="margin-bottom: 15px; display: flex; gap: 10px; justify-content: center;">
-    <button id="mode-normal" class="mode-btn active" style="padding: 8px 14px; border-radius: 8px; cursor: pointer;">Обычный (1с / 3с / 6с)</button>
-    <button id="mode-expert" class="mode-btn" style="padding: 8px 14px; border-radius: 8px; cursor: pointer;">🔥 Эксперт (0.5с / 2с / 5с)</button>
-</div>
-<script src="app.js?v=3"></script>
+
+    <script src="app.js"></script>
 </body>
 </html>

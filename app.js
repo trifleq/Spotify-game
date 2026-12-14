@@ -369,15 +369,9 @@ document.getElementById('notify-btn-game').addEventListener('click', openNotifyG
 document.getElementById('close-modal-btn').addEventListener('click', () => {
     notifyModal.classList.add('hidden');
 });
+document.getElementById('open-spotify-settings-btn').innerText = 'Открыть приложение Spotify';
 
 document.getElementById('open-spotify-settings-btn').addEventListener('click', () => {
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    if (isAndroid) {
-        // Пытаемся открыть системный экран настроек приложения Spotify на Android
-        window.location.href = 'intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:com.spotify.music;end';
-    } else {
-        // На ПК открываем страницу настроек уведомлений в аккаунте Spotify
-        const domain = ['www', 'spotify', 'com'].join('.');
-        window.open('https://' + domain + '/account/notifications/', '_blank');
-    }
+    window.location.href = 'spotify:';
 });
+

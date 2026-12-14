@@ -283,7 +283,6 @@ function endRound(isWin) {
     clearTimeout(playTimeout);
     document.getElementById('guess-area').style.display = 'none';
     document.getElementById('skip-btn').disabled = true;
-    document.getElementById('play-btn').disabled = true;
 
     const statusEl = document.getElementById('result-status');
     statusEl.innerHTML = isWin
@@ -295,8 +294,15 @@ function endRound(isWin) {
     document.getElementById('track-artist').innerText = currentTrack.artists.map(a => a.name).join(', ');
 
     document.getElementById('result-card').style.display = 'block';
-    playTrack(true);
+
+    // Автозапуск полного трека с нормализацией кнопки
+    playTrack(true).then(() => {
+        const playBtn = document.getElementById('play-btn');
+        playBtn.disabled = true;
+        playBtn.innerText = '🔊 Играет полный трек';
+    });
 }
+
 
 function normalizeString(str) {
     return str.toLowerCase().replace(/[^a-zа-яё0-9\s]/gi, '').trim();

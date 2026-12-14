@@ -338,3 +338,46 @@ window.onload = async () => {
         if (accessToken) fetchLikedTracks();
     }
 };
+const notifyModal = document.getElementById('notify-modal');
+const notifyInstructions = document.getElementById('notify-instructions');
+
+function openNotifyGuide() {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isWindows = /Windows/i.test(navigator.userAgent);
+
+    if (isAndroid) {
+        notifyInstructions.innerHTML =
+            '<b>Для Android:</b><br>' +
+            '1. Нажми кнопку ниже, чтобы открыть настройки.<br>' +
+            '2. Либо зажми иконку приложения <b>Spotify</b> на рабочем столе → нажми <b>ⓘ (О приложении)</b> → <b>Уведомления</b> → выключи переключатель <b>«Показывать уведомления»</b>.';
+    } else if (isWindows) {
+        notifyInstructions.innerHTML =
+            '<b>Для Windows:</b><br>' +
+            '1. Открой программу <b>Spotify</b> на ПК.<br>' +
+            '2. Нажми на свою аватарку сверху → <b>Настройки (Settings)</b>.<br>' +
+            '3. В разделе <b>Отображение (Display)</b> выключи пункт <b>«Отображать баннер рабочего стола при смене трека»</b>.';
+    } else {
+        notifyInstructions.innerHTML =
+            'Отключи всплывающие уведомления и виджет плеера на экране блокировки в системных настройках приложения <b>Spotify</b>, чтобы название трека не появлялось при запуске отрывка.';
+    }
+
+    notifyModal.classList.remove('hidden');
+}
+
+document.getElementById('notify-btn-login').addEventListener('click', openNotifyGuide);
+document.getElementById('notify-btn-game').addEventListener('click', openNotifyGuide);
+document.getElementById('close-modal-btn').addEventListener('click', () => {
+    notifyModal.classList.add('hidden');
+});
+
+document.getElementById('open-spotify-settings-btn').addEventListener('click', () => {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+        // Пытаемся открыть системный экран настроек приложения Spotify на Android
+        window.location.href = 'intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:com.spotify.music;end';
+    } else {
+        // На ПК открываем страницу настроек уведомлений в аккаунте Spotify
+        const domain = ['www', 'spotify', 'com'].join('.');
+        window.open('https://' + domain + '/account/notifications/', '_blank');
+    }
+});

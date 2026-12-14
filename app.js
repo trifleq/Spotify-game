@@ -12,9 +12,38 @@ let playedTrackIds = new Set();
 let currentTrack = null;
 let selectedTrackId = null;
 let currentStage = 1;
-const stageDurations = { 1: 1000, 2: 3000, 3: 6000 };
 let playTimeout = null;
 let score = 0;
+
+// Настройки режимов сложности
+const MODES = {
+    normal: {
+        durations: { 1: 1000, 2: 3000, 3: 6000 },
+        stageLabels: ['1 сек', '3 сек', '6 сек'],
+        skipTexts: { 1: 'Не знаю (+2 сек)', 2: 'Не знаю (+3 сек)', 3: 'Сдаться (показать ответ)' }
+    },
+    expert: {
+        durations: { 1: 500, 2: 2000, 3: 5000 },
+        stageLabels: ['0.5 сек', '2 сек', '5 сек'],
+        skipTexts: { 1: 'Не знаю (+1.5 сек)', 2: 'Не знаю (+3 сек)', 3: 'Сдаться (показать ответ)' }
+    }
+};
+let currentMode = 'normal';
+
+function setGameMode(mode) {
+    currentMode = mode;
+    const normalBtn = document.getElementById('mode-normal');
+    const expertBtn = document.getElementById('mode-expert');
+    if (normalBtn && expertBtn) {
+        normalBtn.classList.toggle('active', mode === 'normal');
+        expertBtn.classList.toggle('active', mode === 'expert');
+    }
+    updateStagesUI();
+    const skipBtn = document.getElementById('skip-btn');
+    if (skipBtn && !skipBtn.disabled) {
+        skipBtn.innerText = MODES[currentMode].skipTexts[currentStage];
+    }
+}
 
 async function redirectToSpotifyAuth() {
     const verifier = generateCodeVerifier(128);
@@ -116,6 +145,7 @@ async function fetchLikedTracks() {
     playedTrackIds.clear();
     document.getElementById('total-tracks').innerText = tracks.length;
     showScreen('game-screen');
+    setGameMode(currentMode);
     nextRound();
 }
 const guessInput = document.getElementById('guess-input');
@@ -206,9 +236,10 @@ async function playTrack(keepPlaying = false) {
     if (res.status === 204 || res.status === 200) {
         if (!keepPlaying) {
             playBtn.innerText = '🔊 Играет...';
+            const duration = MODES[currentMode].durations[currentStage];
             playTimeout = setTimeout(() => {
                 pausePlayback();
-            }, stageDurations[currentStage] + 250);
+            }, duration + 250);
         }
     } else {
         alert('Ошибка запуска. Убедись, что Spotify открыт и активна подписка Premium.');
@@ -250,7 +281,7 @@ async function nextRound() {
     guessInput.value = '';
     suggestionsList.classList.add('hidden');
     document.getElementById('skip-btn').disabled = false;
-    document.getElementById('skip-btn').innerText = 'Не знаю (+2 сек)';
+    document.getElementById('skip-btn').innerText = MODES[currentMode].skipTexts[1];
 
     const randomIndex = Math.floor(Math.random() * availableTracks.length);
     currentTrack = availableTracks[randomIndex];
@@ -260,8 +291,7 @@ function handleSkip() {
     if (currentStage < 3) {
         currentStage++;
         updateStagesUI();
-        if (currentStage === 2) document.getElementById('skip-btn').innerText = 'Не знаю (+3 сек)';
-        if (currentStage === 3) document.getElementById('skip-btn').innerText = 'Сдаться (показать ответ)';
+        document.getElementById('skip-btn').innerText = MODES[currentMode].skipTexts[currentStage];
         playTrack(false);
     } else {
         endRound(false);
@@ -321,9 +351,11 @@ function normalizeString(str) {
 }
 
 function updateStagesUI() {
+    const labels = MODES[currentMode].stageLabels;
     for (let i = 1; i <= 3; i++) {
         const el = document.getElementById('stage-' + i);
         el.className = 'stage-box';
+        el.innerText = labels[i - 1];
         if (i < currentStage) el.classList.add('done');
         if (i === currentStage) el.classList.add('active');
     }
@@ -341,6 +373,12 @@ document.getElementById('play-btn').addEventListener('click', () => playTrack(fa
 document.getElementById('skip-btn').addEventListener('click', handleSkip);
 document.getElementById('submit-btn').addEventListener('click', checkGuess);
 document.getElementById('next-btn').addEventListener('click', nextRound);
+
+const modeNormalBtn = document.getElementById('mode-normal');
+const modeExpertBtn = document.getElementById('mode-expert');
+if (modeNormalBtn) modeNormalBtn.addEventListener('click', () => setGameMode('normal'));
+if (modeExpertBtn) modeExpertBtn.addEventListener('click', () => setGameMode('expert'));
+
 guessInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') checkGuess();
 });

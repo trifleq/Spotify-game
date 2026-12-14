@@ -83,7 +83,7 @@ async function findActiveDevice() {
 }
 
 async function fetchLikedTracks() {
-    let url = API_HOST + '/me/tracks?limit=50';
+    let url = API_HOST + '/me/tracks?limit=50&market=from_token';
     let fetched = [];
 
     while (url) {
@@ -95,12 +95,12 @@ async function fetchLikedTracks() {
 
         const valid = data.items
             .map(item => item.track)
-            .filter(t => t && t.uri && !t.is_local);
+            .filter(t => t && t.uri && !t.is_local && t.is_playable !== false && t.album && t.album.images.length > 0);
 
         fetched = fetched.concat(valid);
         url = data.next;
         const total = data.total ? ' из ' + data.total : '';
-        document.getElementById('loading-status').innerText = 'Загружено треков: ' + fetched.length + total;
+        document.getElementById('loading-status').innerText = 'Загружено доступных треков: ' + fetched.length + total;
     }
 
     if (fetched.length === 0) {
@@ -113,6 +113,7 @@ async function fetchLikedTracks() {
     showScreen('game-screen');
     nextRound();
 }
+
 const guessInput = document.getElementById('guess-input');
 const suggestionsList = document.getElementById('suggestions-list');
 
@@ -225,8 +226,8 @@ async function pausePlayback() {
     playBtn.innerText = '▶ Слушать с начала';
 }
 
-function nextRound() {
-    pausePlayback();
+async function nextRound() {
+    await pausePlayback();
     currentStage = 1;
     selectedTrackId = null;
     updateStagesUI();
@@ -241,6 +242,7 @@ function nextRound() {
     const randomIndex = Math.floor(Math.random() * tracks.length);
     currentTrack = tracks[randomIndex];
 }
+
 
 function handleSkip() {
     if (currentStage < 3) {

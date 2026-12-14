@@ -9,6 +9,7 @@
 <body>
 
 <div class="container">
+    <!-- Экран входа -->
     <div id="login-screen">
         <h1>🎵 Угадай трек с 0:00</h1>
         <div class="hint-box">
@@ -18,16 +19,23 @@
             3. Вернись сюда и нажми «Войти».
         </div>
         <button id="login-btn">Войти через Spotify</button>
+        <button id="notify-btn-login" class="secondary small-btn">🔕 Как убрать уведомления (чтобы не было спойлеров)</button>
     </div>
 
+    <!-- Экран загрузки -->
     <div id="loading-screen" class="hidden">
         <h2>Загрузка...</h2>
         <p id="loading-status">Получаем твои любимые треки</p>
     </div>
 
+    <!-- Экран игры -->
     <div id="game-screen" class="hidden">
+        <div class="top-bar">
+            <p class="stats-line">Счёт: <span id="score">0</span> | Треков: <span id="total-tracks">0</span></p>
+            <button id="notify-btn-game" class="icon-btn" title="Убрать уведомления">🔕</button>
+        </div>
+
         <h1>Угадай трек</h1>
-        <p>Счёт: <span id="score">0</span> | Треков: <span id="total-tracks">0</span></p>
 
         <div class="stages">
             <div class="stage-box active" id="stage-1">1 сек</div>
@@ -53,6 +61,16 @@
             <p id="track-artist"></p>
             <button id="next-btn">Следующий трек ➔</button>
         </div>
+    </div>
+</div>
+
+<!-- Модальное окно инструкции по уведомлениям -->
+<div id="notify-modal" class="modal hidden">
+    <div class="modal-content">
+        <h3>🔕 Отключение спойлеров</h3>
+        <div id="notify-instructions" class="hint-box"></div>
+        <button id="open-spotify-settings-btn">Открыть настройки Spotify</button>
+        <button id="close-modal-btn" class="secondary">Понятно, закрыть</button>
     </div>
 </div>
 

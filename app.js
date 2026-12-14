@@ -327,17 +327,6 @@ guessInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') checkGuess();
 });
 
-window.onload = async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const code = urlParams.get('code');
-
-    if (code) {
-        window.history.replaceState({}, document.title, REDIRECT_URI);
-        showScreen('loading-screen');
-        accessToken = await getAccessToken(code);
-        if (accessToken) fetchLikedTracks();
-    }
-};
 const notifyModal = document.getElementById('notify-modal');
 const notifyInstructions = document.getElementById('notify-instructions');
 
@@ -348,14 +337,15 @@ function openNotifyGuide() {
     if (isAndroid) {
         notifyInstructions.innerHTML =
             '<b>Для Android:</b><br>' +
-            '1. Нажми кнопку ниже, чтобы открыть настройки.<br>' +
-            '2. Либо зажми иконку приложения <b>Spotify</b> на рабочем столе → нажми <b>ⓘ (О приложении)</b> → <b>Уведомления</b> → выключи переключатель <b>«Показывать уведомления»</b>.';
+            '1. Зажми иконку приложения <b>Spotify</b> на рабочем столе → нажми <b>ⓘ (О приложении)</b>.<br>' +
+            '2. Зайди в <b>Уведомления</b> и выключи <b>«Показывать уведомления»</b>.<br>' +
+            '3. Нажми зелёную кнопку ниже, чтобы быстро перейти в Spotify.';
     } else if (isWindows) {
         notifyInstructions.innerHTML =
             '<b>Для Windows:</b><br>' +
-            '1. Открой программу <b>Spotify</b> на ПК.<br>' +
+            '1. Нажми зелёную кнопку ниже, чтобы открыть программу <b>Spotify</b>.<br>' +
             '2. Нажми на свою аватарку сверху → <b>Настройки (Settings)</b>.<br>' +
-            '3. В разделе <b>Отображение (Display)</b> выключи пункт <b>«Отображать баннер рабочего стола при смене трека»</b>.';
+            '3. В разделе <b>Отображение (Display)</b> выключи <b>«Отображать баннер рабочего стола при смене трека»</b>.';
     } else {
         notifyInstructions.innerHTML =
             'Отключи всплывающие уведомления и виджет плеера на экране блокировки в системных настройках приложения <b>Spotify</b>, чтобы название трека не появлялось при запуске отрывка.';
@@ -369,9 +359,15 @@ document.getElementById('notify-btn-game').addEventListener('click', openNotifyG
 document.getElementById('close-modal-btn').addEventListener('click', () => {
     notifyModal.classList.add('hidden');
 });
-document.getElementById('open-spotify-settings-btn').innerText = 'Открыть приложение Spotify';
 
-document.getElementById('open-spotify-settings-btn').addEventListener('click', () => {
-    window.location.href = 'spotify:';
-});
+window.onload = async () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('code');
 
+    if (code) {
+        window.history.replaceState({}, document.title, REDIRECT_URI);
+        showScreen('loading-screen');
+        accessToken = await getAccessToken(code);
+        if (accessToken) fetchLikedTracks();
+    }
+};

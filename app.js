@@ -1,4 +1,4 @@
-const CLIENT_ID = 'ТВОЙ_CLIENT_ID';
+const CLIENT_ID = 'f928580ef91f449886f35a3f6441c164';
 const REDIRECT_URI = window.location.origin + window.location.pathname;
 const SCOPES = 'user-library-read user-read-playback-state user-modify-playback-state';
 

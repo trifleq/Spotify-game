@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spotify Heardle — Угадай трек</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen">
+        <h1>🎵 Угадай трек с 0:00</h1>
+        <div class="hint-box">
+            <b>Перед стартом (Android и Windows):</b><br>
+            1. Открой приложение <b>Spotify</b> на этом устройстве.<br>
+            2. Включи любой трек на 1 секунду и поставь на паузу.<br>
+            3. Вернись сюда и нажми «Войти».
+        </div>
+        <button id="login-btn">Войти через Spotify</button>
+    </div>
+
+    <div id="loading-screen" class="hidden">
+        <h2>Загрузка...</h2>
+        <p id="loading-status">Получаем твои любимые треки</p>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h1>Угадай трек</h1>
+        <p>Счёт: <span id="score">0</span> | Треков: <span id="total-tracks">0</span></p>
+
+        <div class="stages">
+            <div class="stage-box active" id="stage-1">1 сек</div>
+            <div class="stage-box" id="stage-2">+2 сек (3с)</div>
+            <div class="stage-box" id="stage-3">+3 сек (6с)</div>
+        </div>
+
+        <button id="play-btn">▶ Слушать с начала</button>
+        <button id="skip-btn" class="secondary">Не знаю (+2 сек)</button>
+
+        <div id="guess-area">
+            <div class="autocomplete-wrapper">
+                <input type="text" id="guess-input" placeholder="Введи трек или исполнителя..." autocomplete="off">
+                <div id="suggestions-list" class="suggestions-list hidden"></div>
+            </div>
+            <button id="submit-btn">Ответить</button>
+        </div>
+
+        <div class="result-card" id="result-card">
+            <div id="result-status"></div>
+            <img id="track-cover" src="" alt="Обложка">
+            <h3 id="track-name"></h3>
+            <p id="track-artist"></p>
+            <button id="next-btn">Следующий трек ➔</button>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

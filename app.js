@@ -8,6 +8,7 @@ const API_HOST = 'https://' + ['api', 'spotify', 'com'].join('.') + '/v1';
 let accessToken = null;
 let activeDeviceId = null;
 let tracks = [];
+let playedTrackIds = new Set();
 let currentTrack = null;
 let selectedTrackId = null;
 let currentStage = 1;
@@ -108,12 +109,15 @@ async function fetchLikedTracks() {
         return;
     }
 
-    tracks = fetched;
+    const uniqueMap = new Map();
+    fetched.forEach(track => uniqueMap.set(track.id, track));
+    tracks = Array.from(uniqueMap.values());
+
+    playedTrackIds.clear();
     document.getElementById('total-tracks').innerText = tracks.length;
     showScreen('game-screen');
     nextRound();
 }
-
 const guessInput = document.getElementById('guess-input');
 const suggestionsList = document.getElementById('suggestions-list');
 
@@ -228,6 +232,15 @@ async function pausePlayback() {
 
 async function nextRound() {
     await pausePlayback();
+
+    let availableTracks = tracks.filter(t => !playedTrackIds.has(t.id));
+
+    if (availableTracks.length === 0) {
+        alert('🎉 Поздравляю! Пройдены все ' + tracks.length + ' треков за сеанс! Начинаем новый круг.');
+        playedTrackIds.clear();
+        availableTracks = tracks;
+    }
+
     currentStage = 1;
     selectedTrackId = null;
     updateStagesUI();
@@ -239,11 +252,10 @@ async function nextRound() {
     document.getElementById('skip-btn').disabled = false;
     document.getElementById('skip-btn').innerText = 'Не знаю (+2 сек)';
 
-    const randomIndex = Math.floor(Math.random() * tracks.length);
-    currentTrack = tracks[randomIndex];
+    const randomIndex = Math.floor(Math.random() * availableTracks.length);
+    currentTrack = availableTracks[randomIndex];
+    playedTrackIds.add(currentTrack.id);
 }
-
-
 function handleSkip() {
     if (currentStage < 3) {
         currentStage++;
@@ -297,14 +309,12 @@ function endRound(isWin) {
 
     document.getElementById('result-card').style.display = 'block';
 
-    // Автозапуск полного трека с нормализацией кнопки
     playTrack(true).then(() => {
         const playBtn = document.getElementById('play-btn');
         playBtn.disabled = true;
         playBtn.innerText = '🔊 Играет полный трек';
     });
 }
-
 
 function normalizeString(str) {
     return str.toLowerCase().replace(/[^a-zа-яё0-9\s]/gi, '').trim();

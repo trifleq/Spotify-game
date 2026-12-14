@@ -86,7 +86,7 @@ async function fetchLikedTracks() {
     let url = API_HOST + '/me/tracks?limit=50';
     let fetched = [];
 
-    while (url && fetched.length < 500) {
+    while (url) {
         const res = await fetch(url, {
             headers: { 'Authorization': 'Bearer ' + accessToken }
         });
@@ -99,7 +99,8 @@ async function fetchLikedTracks() {
 
         fetched = fetched.concat(valid);
         url = data.next;
-        document.getElementById('loading-status').innerText = 'Загружено треков: ' + fetched.length;
+        const total = data.total ? ' из ' + data.total : '';
+        document.getElementById('loading-status').innerText = 'Загружено треков: ' + fetched.length + total;
     }
 
     if (fetched.length === 0) {
@@ -129,7 +130,13 @@ guessInput.addEventListener('input', () => {
         const trackName = t.name.toLowerCase();
         const artists = t.artists.map(a => a.name.toLowerCase()).join(' ');
         return trackName.includes(query) || artists.includes(query);
-    }).slice(0, 15);
+    }).sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(query) || a.artists.some(ar => ar.name.toLowerCase().startsWith(query));
+        const bStarts = b.name.toLowerCase().startsWith(query) || b.artists.some(ar => ar.name.toLowerCase().startsWith(query));
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        return a.name.localeCompare(b.name);
+    });
 
     if (matches.length === 0) {
         suggestionsList.classList.add('hidden');
@@ -137,6 +144,8 @@ guessInput.addEventListener('input', () => {
     }
 
     suggestionsList.innerHTML = '';
+    const fragment = document.createDocumentFragment();
+
     matches.forEach(track => {
         const artistNames = track.artists.map(a => a.name).join(', ');
         const item = document.createElement('div');
@@ -150,9 +159,10 @@ guessInput.addEventListener('input', () => {
             suggestionsList.classList.add('hidden');
         });
 
-        suggestionsList.appendChild(item);
+        fragment.appendChild(item);
     });
 
+    suggestionsList.appendChild(fragment);
     suggestionsList.classList.remove('hidden');
 });
 
@@ -328,4 +338,3 @@ window.onload = async () => {
         if (accessToken) fetchLikedTracks();
     }
 };
-                            

@@ -1,149 +1,117 @@
-:root {
-    --bg: #121212;
-    --card: #181818;
-    --green: #1DB954;
-    --text: #ffffff;
-    --subtext: #b3b3b3;
-    --error: #e91429;
+const CLIENT_ID = 'ТВОЙ_CLIENT_ID';
+const REDIRECT_URI = window.location.origin + window.location.pathname;
+const SCOPES = 'user-library-read user-read-playback-state user-modify-playback-state';
+
+const AUTH_HOST = 'https://' + ['accounts', 'spotify', 'com'].join('.');
+const API_HOST = 'https://' + ['api', 'spotify', 'com'].join('.') + '/v1';
+
+let accessToken = null;
+let activeDeviceId = null;
+let tracks = [];
+let currentTrack = null;
+let selectedTrackId = null;
+let currentStage = 1;
+const stageDurations = { 1: 1000, 2: 3000, 3: 6000 };
+let playTimeout = null;
+let score = 0;
+
+async function redirectToSpotifyAuth() {
+    const verifier = generateCodeVerifier(128);
+    const challenge = await generateCodeChallenge(verifier);
+    localStorage.setItem('verifier', verifier);
+
+    const params = new URLSearchParams({
+        client_id: CLIENT_ID,
+        response_type: 'code',
+        redirect_uri: REDIRECT_URI,
+        scope: SCOPES,
+        code_challenge_method: 'S256',
+        code_challenge: challenge
+    });
+
+    window.location = AUTH_HOST + '/authorize?' + params.toString();
 }
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--bg);
-    color: var(--text);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    margin: 0;
-    padding: 15px;
-    box-sizing: border-box;
+async function getAccessToken(code) {
+    const verifier = localStorage.getItem('verifier');
+    const params = new URLSearchParams({
+        client_id: CLIENT_ID,
+        grant_type: 'authorization_code',
+        code: code,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier
+    });
+
+    const result = await fetch(AUTH_HOST + '/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params
+    });
+    const data = await result.json();
+    return data.access_token;
 }
 
-.container {
-    background-color: var(--card);
-    padding: 24px;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 420px;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+function generateCodeVerifier(length) {
+    let text = '';
+    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    for (let i = 0; i < length; i++) text += possible.charAt(Math.floor(Math.random() * possible.length));
+    return text;
 }
 
-h1 { margin-top: 0; font-size: 22px; }
-p { color: var(--subtext); font-size: 14px; line-height: 1.4; }
-
-.hint-box {
-    background: #282828;
-    padding: 12px;
-    border-radius: 10px;
-    font-size: 13px;
-    color: #ddd;
-    margin-bottom: 16px;
-    border-left: 3px solid var(--green);
-    text-align: left;
+async function generateCodeChallenge(codeVerifier) {
+    const data = new TextEncoder().encode(codeVerifier);
+    const digest = await window.crypto.subtle.digest('SHA-256', data);
+    return btoa(String.fromCharCode.apply(null, [...new Uint8Array(digest)]))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-button {
-    background-color: var(--green);
-    color: #000;
-    border: none;
-    padding: 14px 20px;
-    font-size: 16px;
-    font-weight: bold;
-    border-radius: 50px;
-    cursor: pointer;
-    width: 100%;
-    margin: 6px 0;
-    touch-action: manipulation;
+async function findActiveDevice() {
+    const res = await fetch(API_HOST + '/me/player/devices', {
+        headers: { 'Authorization': 'Bearer ' + accessToken }
+    });
+    const data = await res.json();
+    if (!data.devices || data.devices.length === 0) return null;
+
+    const active = data.devices.find(d => d.is_active);
+    if (active) return active.id;
+
+    const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    const preferredType = isMobile ? 'Smartphone' : 'Computer';
+    const matched = data.devices.find(d => d.type === preferredType);
+
+    return matched ? matched.id : data.devices[0].id;
 }
 
-button:active { transform: scale(0.98); }
-button:disabled { background-color: #444; color: #888; cursor: not-allowed; }
-button.secondary { background-color: #333; color: #fff; }
+async function fetchLikedTracks() {
+    let url = API_HOST + '/me/tracks?limit=50';
+    let fetched = [];
 
-.stages {
-    display: flex;
-    justify-content: space-between;
-    margin: 16px 0;
-    gap: 6px;
+    while (url && fetched.length < 500) {
+        const res = await fetch(url, {
+            headers: { 'Authorization': 'Bearer ' + accessToken }
+        });
+        const data = await res.json();
+        if (!data.items) break;
+
+        const valid = data.items
+            .map(item => item.track)
+            .filter(t => t && t.uri && !t.is_local);
+
+        fetched = fetched.concat(valid);
+        url = data.next;
+        document.getElementById('loading-status').innerText = 'Загружено треков: ' + fetched.length;
+    }
+
+    if (fetched.length === 0) {
+        alert('Не удалось загрузить треки. Проверь подписку или библиотеку.');
+        return;
+    }
+
+    tracks = fetched;
+    document.getElementById('total-tracks').innerText = tracks.length;
+    showScreen('game-screen');
+    nextRound();
 }
-
-.stage-box {
-    flex: 1;
-    padding: 8px 4px;
-    background: #282828;
-    border-radius: 8px;
-    font-size: 12px;
-    color: var(--subtext);
-    border: 2px solid transparent;
-}
-
-.stage-box.active { border-color: var(--green); color: #fff; font-weight: bold; }
-.stage-box.done { background: #1db95433; color: var(--green); }
-
-.autocomplete-wrapper {
-    position: relative;
-    margin: 12px 0;
-}
-
-input[type="text"] {
-    width: 100%;
-    padding: 14px;
-    margin: 0;
-    border-radius: 10px;
-    border: 1px solid #444;
-    background: #282828;
-    color: #fff;
-    font-size: 16px;
-    box-sizing: border-box;
-}
-
-input[type="text"]:focus { outline: none; border-color: var(--green); }
-
-.suggestions-list {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #282828;
-    border: 1px solid #444;
-    border-top: none;
-    border-radius: 0 0 10px 10px;
-    max-height: 210px;
-    overflow-y: auto;
-    z-index: 100;
-    text-align: left;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.6);
-}
-
-.suggestion-item {
-    padding: 10px 14px;
-    border-bottom: 1px solid #333;
-    cursor: pointer;
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.suggestion-item:last-child { border-bottom: none; }
-.suggestion-item:hover, .suggestion-item:active { background-color: #383838; }
-.suggestion-title { color: #fff; font-weight: bold; display: block; }
-.suggestion-artist { color: var(--subtext); font-size: 12px; }
-
-.result-card {
-    margin-top: 16px;
-    padding: 16px;
-    background: #282828;
-    border-radius: 12px;
-    display: none;
-}
-
-.result-card img { width: 120px; height: 120px; border-radius: 8px; margin-bottom: 10px; }
-.result-card h3 { margin: 5px 0; }
-.result-card p { margin: 0 0 15px 0; }
-.status-win { color: var(--green); font-weight: bold; font-size: 17px; }
-.status-lose { color: var(--error); font-weight: bold; font-size: 17px; }
-.hidden { display: none; }
 const guessInput = document.getElementById('guess-input');
 const suggestionsList = document.getElementById('suggestions-list');
 
@@ -360,4 +328,4 @@ window.onload = async () => {
         if (accessToken) fetchLikedTracks();
     }
 };
-                                  
+                            

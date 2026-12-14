@@ -8,43 +8,12 @@ const API_HOST = 'https://' + ['api', 'spotify', 'com'].join('.') + '/v1';
 let accessToken = null;
 let activeDeviceId = null;
 let tracks = [];
-let playedTrackIds = new Set();
 let currentTrack = null;
 let selectedTrackId = null;
 let currentStage = 1;
+const stageDurations = { 1: 1000, 2: 3000, 3: 6000 };
 let playTimeout = null;
 let score = 0;
-
-const MODES = {
-    normal: {
-        durations: { 1: 1000, 2: 3000, 3: 6000 },
-        stageLabels: ['1 сек', '3 сек', '6 сек'],
-        skipTexts: { 1: 'Не знаю (+2 сек)', 2: 'Не знаю (+3 сек)', 3: 'Сдаться (показать ответ)' }
-    },
-    expert: {
-        durations: { 1: 500, 2: 2000, 3: 5000 },
-        stageLabels: ['0.5 сек', '2 сек', '5 сек'],
-        skipTexts: { 1: 'Не знаю (+1.5 сек)', 2: 'Не знаю (+3 сек)', 3: 'Сдаться (показать ответ)' }
-    }
-};
-let currentMode = 'normal';
-
-function setGameMode(mode) {
-    currentMode = mode;
-    ['mode-normal', 'mode-normal-game'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('active', mode === 'normal');
-    });
-    ['mode-expert', 'mode-expert-game'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('active', mode === 'expert');
-    });
-    updateStagesUI();
-    const skipBtn = document.getElementById('skip-btn');
-    if (skipBtn && !skipBtn.disabled) {
-        skipBtn.innerText = MODES[currentMode].skipTexts[currentStage];
-    }
-}
 
 async function redirectToSpotifyAuth() {
     const verifier = generateCodeVerifier(128);
@@ -128,7 +97,7 @@ async function fetchLikedTracks() {
             .map(item => item.track)
             .filter(t => t && t.uri && !t.is_local && t.is_playable !== false && t.album && t.album.images.length > 0);
 
-        fetched = fetched.concat(valid);
+            fetched = fetched.concat(valid);
         url = data.next;
         const total = data.total ? ' из ' + data.total : '';
         document.getElementById('loading-status').innerText = 'Загружено доступных треков: ' + fetched.length + total;
@@ -139,16 +108,12 @@ async function fetchLikedTracks() {
         return;
     }
 
-    const uniqueMap = new Map();
-    fetched.forEach(track => uniqueMap.set(track.id, track));
-    tracks = Array.from(uniqueMap.values());
-
-    playedTrackIds.clear();
+    tracks = fetched;
     document.getElementById('total-tracks').innerText = tracks.length;
     showScreen('game-screen');
-    setGameMode(currentMode);
     nextRound();
 }
+
 const guessInput = document.getElementById('guess-input');
 const suggestionsList = document.getElementById('suggestions-list');
 
@@ -233,14 +198,12 @@ async function playTrack(keepPlaying = false) {
             'Authorization': 'Bearer ' + accessToken
         }
     });
-
     if (res.status === 204 || res.status === 200) {
         if (!keepPlaying) {
             playBtn.innerText = '🔊 Играет...';
-            const duration = MODES[currentMode].durations[currentStage];
             playTimeout = setTimeout(() => {
                 pausePlayback();
-            }, duration + 250);
+            }, stageDurations[currentStage] + 250);
         }
     } else {
         alert('Ошибка запуска. Убедись, что Spotify открыт и активна подписка Premium.');
@@ -264,15 +227,6 @@ async function pausePlayback() {
 
 async function nextRound() {
     await pausePlayback();
-
-    let availableTracks = tracks.filter(t => !playedTrackIds.has(t.id));
-
-    if (availableTracks.length === 0) {
-        alert('🎉 Поздравляю! Пройдены все ' + tracks.length + ' треков за сеанс! Начинаем новый круг.');
-        playedTrackIds.clear();
-        availableTracks = tracks;
-    }
-
     currentStage = 1;
     selectedTrackId = null;
     updateStagesUI();
@@ -282,17 +236,19 @@ async function nextRound() {
     guessInput.value = '';
     suggestionsList.classList.add('hidden');
     document.getElementById('skip-btn').disabled = false;
-    document.getElementById('skip-btn').innerText = MODES[currentMode].skipTexts[1];
+    document.getElementById('skip-btn').innerText = 'Не знаю (+2 сек)';
 
-    const randomIndex = Math.floor(Math.random() * availableTracks.length);
-    currentTrack = availableTracks[randomIndex];
-    playedTrackIds.add(currentTrack.id);
+    const randomIndex = Math.floor(Math.random() * tracks.length);
+    currentTrack = tracks[randomIndex];
 }
+
+
 function handleSkip() {
     if (currentStage < 3) {
         currentStage++;
         updateStagesUI();
-        document.getElementById('skip-btn').innerText = MODES[currentMode].skipTexts[currentStage];
+        if (currentStage === 2) document.getElementById('skip-btn').innerText = 'Не знаю (+3 сек)';
+        if (currentStage === 3) document.getElementById('skip-btn').innerText = 'Сдаться (показать ответ)';
         playTrack(false);
     } else {
         endRound(false);
@@ -340,23 +296,23 @@ function endRound(isWin) {
 
     document.getElementById('result-card').style.display = 'block';
 
-    playTrack(true).then(() => {
+    // Автозапуск полного трека с нормализацией кнопки
+      playTrack(true).then(() => {
         const playBtn = document.getElementById('play-btn');
         playBtn.disabled = true;
         playBtn.innerText = '🔊 Играет полный трек';
     });
 }
 
+
 function normalizeString(str) {
     return str.toLowerCase().replace(/[^a-zа-яё0-9\s]/gi, '').trim();
 }
 
 function updateStagesUI() {
-    const labels = MODES[currentMode].stageLabels;
     for (let i = 1; i <= 3; i++) {
         const el = document.getElementById('stage-' + i);
         el.className = 'stage-box';
-        el.innerText = labels[i - 1];
         if (i < currentStage) el.classList.add('done');
         if (i === currentStage) el.classList.add('active');
     }
@@ -374,16 +330,6 @@ document.getElementById('play-btn').addEventListener('click', () => playTrack(fa
 document.getElementById('skip-btn').addEventListener('click', handleSkip);
 document.getElementById('submit-btn').addEventListener('click', checkGuess);
 document.getElementById('next-btn').addEventListener('click', nextRound);
-
-['mode-normal', 'mode-normal-game'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('click', () => setGameMode('normal'));
-});
-['mode-expert', 'mode-expert-game'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('click', () => setGameMode('expert'));
-});
-
 guessInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') checkGuess();
 });

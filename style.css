@@ -62,6 +62,44 @@ button:active { transform: scale(0.98); }
 button:disabled { background-color: #444; color: #888; cursor: not-allowed; }
 button.secondary { background-color: #333; color: #fff; }
 
+.small-btn {
+    font-size: 13px;
+    padding: 10px 16px;
+    margin-top: 10px;
+}
+
+.btn-link {
+    display: block;
+    background-color: var(--green);
+    color: #000;
+    text-decoration: none;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 50px;
+    margin: 6px 0;
+    box-sizing: border-box;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.stats-line { margin: 0; }
+
+.icon-btn {
+    width: auto;
+    padding: 6px 12px;
+    margin: 0;
+    background: #282828;
+    color: #fff;
+    font-size: 16px;
+    border-radius: 10px;
+}
+
 .stages {
     display: flex;
     justify-content: space-between;
@@ -144,32 +182,6 @@ input[type="text"]:focus { outline: none; border-color: var(--green); }
 .status-win { color: var(--green); font-weight: bold; font-size: 17px; }
 .status-lose { color: var(--error); font-weight: bold; font-size: 17px; }
 .hidden { display: none; }
-.small-btn {
-    font-size: 13px;
-    padding: 10px 16px;
-    margin-top: 10px;
-}
-
-.top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-}
-
-.stats-line {
-    margin: 0;
-}
-
-.icon-btn {
-    width: auto;
-    padding: 6px 12px;
-    margin: 0;
-    background: #282828;
-    color: #fff;
-    font-size: 16px;
-    border-radius: 10px;
-}
 
 .modal {
     position: fixed;
@@ -186,9 +198,7 @@ input[type="text"]:focus { outline: none; border-color: var(--green); }
     z-index: 999;
 }
 
-.modal.hidden {
-    display: none;
-}
+.modal.hidden { display: none; }
 
 .modal-content {
     background: var(--card);
@@ -200,6 +210,4 @@ input[type="text"]:focus { outline: none; border-color: var(--green); }
     border: 1px solid #333;
 }
 
-.modal-content h3 {
-    margin-top: 0;
-}
+.modal-content h3 { margin-top: 0; }

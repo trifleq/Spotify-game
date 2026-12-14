@@ -15,7 +15,6 @@ let currentStage = 1;
 let playTimeout = null;
 let score = 0;
 
-// Настройки режимов сложности
 const MODES = {
     normal: {
         durations: { 1: 1000, 2: 3000, 3: 6000 },
@@ -32,12 +31,14 @@ let currentMode = 'normal';
 
 function setGameMode(mode) {
     currentMode = mode;
-    const normalBtn = document.getElementById('mode-normal');
-    const expertBtn = document.getElementById('mode-expert');
-    if (normalBtn && expertBtn) {
-        normalBtn.classList.toggle('active', mode === 'normal');
-        expertBtn.classList.toggle('active', mode === 'expert');
-    }
+    ['mode-normal', 'mode-normal-game'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', mode === 'normal');
+    });
+    ['mode-expert', 'mode-expert-game'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', mode === 'expert');
+    });
     updateStagesUI();
     const skipBtn = document.getElementById('skip-btn');
     if (skipBtn && !skipBtn.disabled) {
@@ -374,10 +375,14 @@ document.getElementById('skip-btn').addEventListener('click', handleSkip);
 document.getElementById('submit-btn').addEventListener('click', checkGuess);
 document.getElementById('next-btn').addEventListener('click', nextRound);
 
-const modeNormalBtn = document.getElementById('mode-normal');
-const modeExpertBtn = document.getElementById('mode-expert');
-if (modeNormalBtn) modeNormalBtn.addEventListener('click', () => setGameMode('normal'));
-if (modeExpertBtn) modeExpertBtn.addEventListener('click', () => setGameMode('expert'));
+['mode-normal', 'mode-normal-game'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => setGameMode('normal'));
+});
+['mode-expert', 'mode-expert-game'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => setGameMode('expert'));
+});
 
 guessInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') checkGuess();
